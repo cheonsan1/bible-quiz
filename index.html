@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>성경고사 연습 · 기출·예상문제 풀이 및 원문 대조 검수</title>
+  <meta name="description" content="성경고사 기출문제와 예상문제를 연도·부서별로 한 화면에 한 문제씩 풀고 채점·오답 확인 및 원문 대조 검수를 수행하는 오프라인 PWA 연습 앱입니다.">
+  <meta name="theme-color" content="#164e56">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="성경고사">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div>
+        <h1>성경고사 연습</h1>
+        <p class="site-subtitle">기출문제와 예상문제를 나누어 한 문제씩 풀고, 제출 후 채점·오답을 확인합니다.</p>
+      </div>
+      <div class="header-actions">
+        <div id="header-catalog-badge" class="header-status">원본 151건 대조 · 기출 62세트(검수 전) 탑재 · 89건 보류</div>
+        <button type="button" id="pwa-install-btn" class="btn-header-install">앱으로 설치</button>
+        <span id="pwa-status-pill" class="header-status hidden"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 기기별 PWA 설치 안내 (iOS/Mac/Windows/Android) -->
+    <section id="pwa-install-guide" class="card hidden" aria-labelledby="pwa-guide-heading">
+      <div class="card-title-row" style="margin-bottom:12px">
+        <h2 id="pwa-guide-heading">폰 · 컴퓨터에 앱으로 설치하기 (오프라인 실행)</h2>
+        <button type="button" id="pwa-guide-close" class="btn btn-ghost btn-sm">닫기</button>
+      </div>
+      <p id="pwa-guide-env" class="muted" style="margin:0 0 12px"></p>
+      <div class="install-grid">
+        <div class="install-item">
+          <strong>iPhone · iPad (Safari)</strong>
+          <span>브라우저 하단(또는 상단) <b>공유(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b></span>
+        </div>
+        <div class="install-item">
+          <strong>Android (Chrome · 삼성 인터넷)</strong>
+          <span>상단 <b>앱으로 설치</b> 버튼 또는 브라우저 메뉴(⋮) → <b>앱 설치 / 홈 화면에 추가</b></span>
+        </div>
+        <div class="install-item">
+          <strong>Windows · Mac (Chrome · Edge)</strong>
+          <span>상단 <b>앱으로 설치</b> 버튼 또는 주소창 오른쪽 <b>설치 아이콘</b> 클릭</span>
+        </div>
+        <div class="install-item">
+          <strong>Mac (Safari)</strong>
+          <span>상단 메뉴 <b>파일 → Dock에 추가</b> 클릭</span>
+        </div>
+      </div>
+    </section>
+    <!-- 1. 시험 선택 -->
+    <section id="setup" class="card" aria-labelledby="setup-heading">
+      <div class="card-title-row">
+        <h2 id="setup-heading">시험 선택</h2>
+        <label class="checkbox-row">
+          <input id="verified-only" type="checkbox">
+          <span>검증 완료 세트만 보기</span>
+        </label>
+      </div>
+
+      <div id="setup-notice" class="notice">
+        <strong>자동 추출본 검수 전 안내:</strong>
+        원본 151건의 첨부파일을 재대조한 뒤, HWP/PDF 구조 검사를 통과한 <strong>기출 <span id="notice-extracted-sets">62</span>세트(<span id="notice-extracted-questions">3,100</span>문항)</strong>를 탑재했습니다.
+        <strong>모든 세트는 실제 원본 대조 검수 전(<code>verified: false</code>)</strong>이므로 문항·보기·정답·배점·그림 누락에 오류가 있을 수 있습니다.
+        미변환 2022년 PDF, 예상문제 및 복수정답·배점 확인이 필요한 <strong>나머지 <span id="notice-holdback-count">89</span>건</strong>은 정답을 추측하지 않고 보류했습니다.
+      </div>
+
+      <div class="field-grid">
+        <div class="field full">
+          <span class="field-label" id="kind-label">문제 종류</span>
+          <div class="segmented" role="group" aria-labelledby="kind-label">
+            <button type="button" id="kind-past" class="seg-btn" data-kind="past" aria-pressed="true">기출문제</button>
+            <button type="button" id="kind-expected" class="seg-btn" data-kind="expected" aria-pressed="false">예상문제</button>
+          </div>
+          <select id="kind" class="sr-only" aria-hidden="true" tabindex="-1">
+            <option value="past">기출문제</option>
+            <option value="expected">예상문제</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="year">연도</label>
+          <select id="year"></select>
+        </div>
+
+        <div class="field">
+          <label for="department">부서·학년</label>
+          <select id="department"></select>
+        </div>
+
+        <div class="field full">
+          <label for="pack">문제 세트</label>
+          <select id="pack"></select>
+        </div>
+      </div>
+
+      <div id="availability-box" class="availability-box">
+        <div class="row-between">
+          <p id="availability"></p>
+          <span id="selected-pack-badge" class="badge badge-neutral hidden"></span>
+        </div>
+        <p id="dept-extra-note" class="muted hidden"></p>
+        <p id="catalog-hint" class="muted"></p>
+      </div>
+
+      <div class="row">
+        <button type="button" id="start" class="btn btn-primary">풀기 시작</button>
+        <button type="button" id="open-selected-qa" class="btn btn-ghost hidden">선택 세트 원문 대조 검수</button>
+        <button type="button" id="demo" class="btn btn-secondary">시연용 퀴즈 보기 (실제 기출 아님)</button>
+      </div>
+    </section>
+
+    <!-- 2. 한 화면 한 문제 풀이 -->
+    <section id="quiz" class="card hidden" aria-live="polite" aria-labelledby="question">
+      <div class="quiz-topbar">
+        <div class="row">
+          <span id="pack-label" class="badge badge-accent"></span>
+          <span id="quiz-verified-badge" class="badge badge-warn"></span>
+        </div>
+        <button type="button" id="exit-quiz" class="btn btn-ghost btn-sm">시험 선택으로</button>
+      </div>
+
+      <div class="progress-meta">
+        <span id="counter"></span>
+        <span id="answered-counter"></span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+        <span id="progress-fill" class="progress-fill"></span>
+      </div>
+
+      <nav id="question-nav" class="question-nav" aria-label="문항 번호 이동"></nav>
+
+      <div id="question-flags-banner" class="inline-alert warn hidden"></div>
+      <div id="passage" class="passage-box hidden"></div>
+
+      <div class="question-head">
+        <span id="question-number" class="question-number"></span>
+        <span id="question-points" class="badge badge-neutral"></span>
+      </div>
+      <h2 id="question" class="question-prompt"></h2>
+
+      <div id="options"></div>
+
+      <div id="submit-guard" class="submit-guard hidden">
+        <p id="submit-guard-text"></p>
+        <div class="row">
+          <button type="button" id="jump-unanswered" class="btn btn-secondary btn-sm">미응답 문항으로</button>
+          <button type="button" id="confirm-submit" class="btn btn-primary btn-sm">그대로 채점하기</button>
+          <button type="button" id="cancel-submit" class="btn btn-ghost btn-sm">취소</button>
+        </div>
+      </div>
+
+      <div class="quiz-footer">
+        <button type="button" id="previous" class="btn btn-ghost">이전 문제</button>
+        <button type="button" id="next" class="btn btn-primary">다음 문제</button>
+      </div>
+    </section>
+
+    <!-- 3. 채점 결과 및 오답 확인 -->
+    <section id="results" class="card hidden" aria-labelledby="results-heading">
+      <div class="card-title-row">
+        <div>
+          <h2 id="results-heading">채점 결과 및 오답 확인</h2>
+          <p id="results-subtitle" class="muted" style="margin:4px 0 0"></p>
+        </div>
+        <span id="results-verified-badge" class="badge"></span>
+      </div>
+
+      <div id="results-unverified-note" class="inline-alert warn hidden" style="margin-top:0;margin-bottom:16px">
+        이 세트는 HWP/PDF 자동 추출본(원본 대조 검수 전)입니다. 오답이나 표·그림 누락이 의심되면 원본 파일과 대조해 주세요.
+      </div>
+
+      <div id="score-summary" class="score-summary">
+        <div class="score-tile primary">
+          <span class="label">총점</span>
+          <span id="score" class="value"></span>
+        </div>
+        <div class="score-tile ok">
+          <span class="label">정답</span>
+          <span id="stat-correct" class="value"></span>
+        </div>
+        <div class="score-tile wrong">
+          <span class="label">오답</span>
+          <span id="stat-wrong" class="value"></span>
+        </div>
+        <div class="score-tile">
+          <span class="label">미응답</span>
+          <span id="stat-unanswered" class="value"></span>
+        </div>
+      </div>
+
+      <div class="row-between" style="margin-bottom:14px">
+        <div class="segmented compact" role="group" aria-label="문항 필터">
+          <button type="button" id="filter-wrong" class="seg-btn" aria-pressed="true">오답·미응답만 보기</button>
+          <button type="button" id="filter-all" class="seg-btn" aria-pressed="false">전체 문항 보기</button>
+        </div>
+        <div class="row">
+          <button type="button" id="retry-wrong" class="btn btn-secondary btn-sm">오답만 다시 풀기</button>
+          <button type="button" id="retry-all" class="btn btn-ghost btn-sm">같은 세트 다시 풀기</button>
+          <button type="button" id="again" class="btn btn-primary btn-sm">다른 문제 선택</button>
+        </div>
+      </div>
+
+      <div id="review"></div>
+    </section>
+
+    <!-- 4. 원문 대조 검수 화면 (QA Verification Mode) -->
+    <section id="qa-view" class="card hidden" aria-labelledby="qa-heading">
+      <div class="card-title-row">
+        <div>
+          <h2 id="qa-heading">원문 대조 검수</h2>
+          <p id="qa-subtitle" class="muted" style="margin:4px 0 0"></p>
+        </div>
+        <div class="row">
+          <span id="qa-status-badge" class="badge"></span>
+          <button type="button" id="qa-close" class="btn btn-ghost btn-sm">검수 닫기</button>
+        </div>
+      </div>
+
+      <div class="notice" style="margin-bottom:16px">
+        <strong>원문 대조 원칙:</strong> 별도 보관 중인 원본 HWP/PDF 편집 화면과 전 문항을 직접 대조하세요.
+        원본 파일 해시(SHA-256), 검수자, 5대 체크리스트, 전 문항 개별 확인이 모두 완료되어야 <code>verified: true</code>로 승격할 수 있습니다.
+        검수 수정 내용은 이 브라우저(<code>localStorage</code>)에 내장본 덮어쓰기 형태로 안전하게 저장됩니다.
+      </div>
+
+      <div class="field-grid" style="margin-bottom:16px">
+        <div class="field">
+          <label for="qa-source-url">원본 문제 게시물 URL</label>
+          <input id="qa-source-url" type="text" placeholder="https://www.nss.or.kr/...">
+        </div>
+        <div class="field">
+          <label for="qa-answer-url">원본 정답지 게시물 URL (별도 게시물인 경우)</label>
+          <input id="qa-answer-url" type="text" placeholder="https://www.nss.or.kr/...">
+        </div>
+        <div class="field">
+          <label for="qa-file-name">원본 파일 ID / 첨부 파일명</label>
+          <input id="qa-file-name" type="text" placeholder="예: 001-1.hwp (2026 유년부1.hwp)">
+        </div>
+        <div class="field">
+          <label for="qa-file-sha">원본 문제 파일 SHA-256 (64자리)</label>
+          <input id="qa-file-sha" type="text" placeholder="sha256sum 결과 입력">
+        </div>
+        <div class="field">
+          <label for="qa-reviewer">검수자</label>
+          <input id="qa-reviewer" type="text" placeholder="예: 홍길동">
+        </div>
+        <div class="field">
+          <label for="qa-revision">수정본 표기 (있는 경우)</label>
+          <input id="qa-revision" type="text" placeholder="예: 0910 수정">
+        </div>
+        <div class="field full">
+          <label for="qa-notes">세트 검수 메모</label>
+          <textarea id="qa-notes" placeholder="표/그림 누락, 복수정답, 배점 특이사항을 기록하세요."></textarea>
+        </div>
+      </div>
+
+      <h3>5대 원문 대조 체크리스트</h3>
+      <div class="qa-checklist" style="margin-bottom:16px">
+        <label class="checkbox-row"><input type="checkbox" id="chk-prompt"><span>문항 번호·발문·부정어가 원문과 일치</span></label>
+        <label class="checkbox-row"><input type="checkbox" id="chk-choices"><span>객관식 보기 및 0-based 정답 인덱스 일치</span></label>
+        <label class="checkbox-row"><input type="checkbox" id="chk-answer"><span>정답지·복수정답/허용 답안·배점 일치</span></label>
+        <label class="checkbox-row"><input type="checkbox" id="chk-scripture"><span>성경 구절·고유명사·출제 참고 표기 확인</span></label>
+        <label class="checkbox-row"><input type="checkbox" id="chk-format"><span>표·그림·빈칸·2단 배치 누락 없음</span></label>
+      </div>
+
+      <div id="qa-guardrail-box" class="inline-alert warn" style="margin-bottom:16px"></div>
+
+      <div class="row-between" style="margin-bottom:14px">
+        <h3 style="margin:0">문항별 대조 (<span id="qa-q-progress">0/0</span>)</h3>
+        <div class="row">
+          <button type="button" id="qa-save" class="btn btn-secondary btn-sm">검수 내용 저장</button>
+          <button type="button" id="qa-promote" class="btn btn-primary btn-sm">검증 완료로 승격</button>
+          <button type="button" id="qa-export" class="btn btn-ghost btn-sm">검수 JSON 내보내기</button>
+        </div>
+      </div>
+
+      <div id="qa-questions-list" class="pack-list"></div>
+    </section>
+
+    <!-- 5. 문항 데이터 가져오기 · 세트 관리 -->
+    <section class="card">
+      <details id="manage-details" class="tool-card">
+        <summary>
+          <span>문항 데이터 가져오기 및 세트 관리 (내장 <span id="builtin-pack-count">0</span> · 로컬 <span id="local-pack-count">0</span>)</span>
+        </summary>
+        <div class="tool-body">
+          <p class="muted" style="margin:0">
+            원본을 검토해 만든 JSON 문항 세트를 불러옵니다. 추가·수정된 세트만 이 브라우저(<code>localStorage</code>)에 저장되며, 같은 ID의 내장 자동추출 세트를 안전하게 덮어씁니다.
+            규격과 검수 절차는 <a href="README.md" target="_blank" rel="noopener">README.md</a>,
+            <a href="docs/WORKFLOW.md" target="_blank" rel="noopener">수집·PDF·예상문제 검수 가이드</a>,
+            <a href="packs/example.json" target="_blank" rel="noopener">예시 JSON</a>을 참고하세요.
+          </p>
+
+          <div class="field">
+            <label for="import">JSON 파일 선택 (.json)</label>
+            <input id="import" type="file" accept=".json,application/json">
+          </div>
+
+          <details>
+            <summary class="muted" style="cursor:pointer;font-weight:650">JSON 텍스트 직접 붙여넣기</summary>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+              <textarea id="import-paste" placeholder="세트 JSON 객체 또는 배열을 붙여넣으세요."></textarea>
+              <div class="row">
+                <button type="button" id="import-paste-btn" class="btn btn-secondary btn-sm">붙여넣은 JSON 가져오기</button>
+              </div>
+            </div>
+          </details>
+
+          <div id="import-status" class="inline-alert info hidden" role="status"></div>
+
+          <div>
+            <h3>세트 목록 및 원문 대조 검수</h3>
+            <div class="pack-filters">
+              <select id="pack-origin-filter" aria-label="세트 출처 필터">
+                <option value="all">전체 세트</option>
+                <option value="local">로컬 가져옴·검수 수정본만</option>
+                <option value="builtin" id="opt-origin-builtin">내장 자동추출 세트</option>
+              </select>
+              <input id="pack-search" type="search" placeholder="연도·부서·제목·파일명 검색 (예: 2026 유년부, 069-1)">
+            </div>
+            <div id="saved-pack-list" class="pack-list"></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 6. 원본 게시물 151건 및 검수 보류 현황 -->
+    <section class="card">
+      <details id="sources-details" class="tool-card">
+        <summary>
+          <span>원본 게시물 <span id="source-count">0</span>건 및 검수 보류 <span id="holdback-summary-count">0</span>건 현황</span>
+        </summary>
+        <div class="tool-body">
+          <div id="catalog-summary-banner" class="inline-alert info" style="margin-top:0"></div>
+
+          <div class="source-filters">
+            <select id="source-queue-filter" aria-label="처리 상태 필터">
+              <option value="">전체 상태</option>
+              <option value="P1_verify_extracted">자동추출 탑재 · 검수 전</option>
+              <option value="holdback_all">검수 보류 전체</option>
+              <option value="Q1_past_hwp_minor_errors">↳ 기출 HWP 소수오류 1~5건</option>
+              <option value="Q2_past_hwp_major_errors">↳ 기출 HWP 다수오류</option>
+              <option value="Q3_2022_pdf_2col">↳ 2022 PDF 2단 배치 미변환</option>
+              <option value="Q4_expected_and_study_banks">↳ 예상문제 게시판</option>
+            </select>
+            <select id="source-year-filter" aria-label="연도 필터">
+              <option value="">전체 연도</option>
+            </select>
+            <select id="source-category-filter" aria-label="게시판 분류 필터">
+              <option value="">전체 게시판</option>
+              <option value="전국대회문제">전국대회문제</option>
+              <option value="성경고사">성경고사</option>
+              <option value="성경고사예상문제">성경고사예상문제</option>
+            </select>
+            <input id="source-filter" type="search" placeholder="제목·파일명·seq 검색 (예: 069-1.pdf, 2024 중등부, 수정)">
+          </div>
+
+          <div class="row-between">
+            <span id="source-visible-count" class="muted"></span>
+            <span class="muted">제목 클릭 시 원본 게시물로 새 탭 이동</span>
+          </div>
+
+          <div id="source-list" class="source-list"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    개인 연습·검수용 로컬 앱 · 원본 출처: 전국주일학교연합회 · 공식 앱이 아니며 공개 배포 전 원 저작물 이용 허락 확인이 필요합니다
+  </footer>
+
+  <script src="sources.js"></script>
+  <script src="packs/built-in.js"></script>
+  <script src="review-queue.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

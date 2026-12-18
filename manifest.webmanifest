@@ -1,0 +1,35 @@
+{
+  "id": "./index.html",
+  "name": "성경고사 연습",
+  "short_name": "성경고사",
+  "description": "성경고사 기출문제와 예상문제를 연도·부서별로 한 화면에 한 문제씩 풀고 채점·오답 확인 및 원문 대조 검수를 수행하는 오프라인 앱입니다.",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f6f4ef",
+  "theme_color": "#164e56",
+  "categories": ["education", "books"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
