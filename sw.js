@@ -1,6 +1,6 @@
 // 성경고사 퀴즈 오프라인 서비스워커
 // 앱을 고쳐서 다시 올릴 때는 CACHE_NAME의 버전을 올려 주세요.
-const CACHE_NAME = "bible-quiz-2026-12-18-v2";
+const CACHE_NAME = "bible-quiz-2026-12-18-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
