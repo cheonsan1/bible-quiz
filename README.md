@@ -55,16 +55,16 @@
 | `manifest.webmanifest` | PWA 설치 정보 |
 | `sw.js` | 오프라인 사용을 위한 서비스워커 |
 | `icons/` | 앱 아이콘(대한예수교장로회 합동 마크) |
-| `data/sets.json` | 추출한 문항 원본 데이터(139세트) |
+| `data/sets.json.gz.b64` | 추출한 문항 원본 데이터(139세트)를 gzip 압축 후 base64로 인코딩한 파일 |
 | `.nojekyll` | GitHub Pages가 파일을 그대로 내보내도록 하는 표시 |
 
 ## 데이터 갱신 방법
 
-문항 원본 데이터는 `data/sets.json`입니다. 각 세트는 `{seq, kind, year, dept, grade, count, questions}` 형태이고, 문항은 `{q, choices, answer, answers, note}` 형태입니다.
+문항 원본 데이터는 `data/sets.json.gz.b64`에 들어 있습니다. `base64 -d data/sets.json.gz.b64 | gzip -d > sets.json` 명령으로 풀 수 있습니다. 각 세트는 `{seq, kind, year, dept, grade, count, questions}` 형태이고, 문항은 `{q, choices, answer, answers, note}` 형태입니다.
 
 앱(`index.html`)에는 이 데이터가 압축·내장되어 있으므로, 문항을 고치거나 새 연도 자료를 추가할 때는 다음 순서로 갱신합니다.
 
-1. `data/sets.json`을 수정합니다.
+1. 위 명령으로 푼 `sets.json`을 수정하고, 다시 압축·인코딩해 `data/sets.json.gz.b64`를 교체합니다.
 2. 수정한 데이터를 압축해 `index.html` 안의 내장 데이터를 교체합니다.
 3. `sw.js`의 `CACHE_NAME` 버전을 올려서, 이미 설치한 기기에도 새 버전이 내려가게 합니다.
 4. 변경 내용을 저장소에 올리면 GitHub Pages 주소에 그대로 반영됩니다.
